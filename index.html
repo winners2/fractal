@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나만의 프랙탈 공방</title>
+<style>
+:root{
+  --bg:#eceefb; --ink:#1d2340; --sub:#5b6285; --frame:#4b55d6; --frame2:#363fae;
+  --panel:#ffffff; --soft:#f4f5ff; --line:#d7dbf3; --accent:#ff7a1a; --pink:#ff4f87; --cur:#fff3c4;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font-size:15px}
+button{font:inherit;cursor:pointer;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:7px 11px;min-height:42px;color:var(--ink);touch-action:manipulation;display:inline-flex;align-items:center;gap:5px;justify-content:center;white-space:nowrap}
+button:hover{border-color:#aab1e6}
+button:active{transform:translateY(1px)}
+button.on{background:var(--frame);color:#fff;border-color:var(--frame)}
+button:disabled{opacity:.4;cursor:default}
+input[type=text]{font:inherit;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.95);border-radius:10px;padding:8px 10px;min-height:40px;width:170px;color:var(--ink)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:linear-gradient(135deg,var(--frame),var(--frame2));color:#fff}
+.brand{font-weight:800;font-size:21px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand svg{width:30px;height:30px}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.dl{display:flex;gap:8px}
+.dl button{background:#fff;border:none;font-weight:700}
+.dl button.card{background:var(--accent);color:#fff}
+.presets{display:flex;gap:8px;padding:10px 16px;overflow-x:auto;background:#dfe2f8;border-bottom:1px solid var(--line)}
+.preset{flex-direction:column;gap:2px;padding:6px 10px;min-width:92px;border-radius:14px}
+.preset canvas{width:58px;height:58px;display:block}
+.preset span{font-size:13px;font-weight:600}
+.preset.blank{background:#fff7ef;border-color:#ffd2ad}
+.app{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr) minmax(330px,400px);gap:12px;padding:12px}
+.panel{background:var(--panel);border-radius:18px;box-shadow:0 2px 0 rgba(40,50,140,.08),0 6px 20px rgba(40,50,140,.07);padding:12px;min-width:0;display:flex;flex-direction:column;gap:9px}
+.ptitle{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tabs button{font-weight:800;font-size:16px;min-height:48px}
+.hint{margin:0;font-size:13.5px;line-height:1.5;color:var(--sub);background:var(--soft);border-radius:10px;padding:8px 10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row .lab{font-size:13px;font-weight:700;color:var(--sub);min-width:58px}
+.wrap{position:relative;width:100%;border-radius:14px;overflow:hidden;border:1.5px solid var(--line);background:#fffdf7}
+.wrap.ed{aspect-ratio:1/1}
+.wrap.vw{height:clamp(340px,64vh,760px);background:#fff}
+canvas.main{display:block;width:100%;height:100%;touch-action:none}
+.float{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+.float button{min-height:36px;min-width:36px;padding:4px;background:rgba(255,255,255,.92);font-size:17px}
+.badge{position:absolute;left:10px;top:10px;background:rgba(29,35,64,.82);color:#fff;border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:700;pointer-events:none}
+.addbtn svg{width:22px;height:22px}
+.colors button{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;border:2px solid #cfd3ea}
+.colors button.on{outline:3px solid var(--frame);outline-offset:2px;background-clip:padding-box}
+.selrow button{font-size:14px}
+.selrow.off{opacity:.45;pointer-events:none}
+.grow.fixed{background:#fff0d6;border-color:#ffc56b}
+.vbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lv{font-weight:800;font-size:20px;min-width:84px;text-align:center}
+.lvbtn{font-size:22px;font-weight:800;min-width:46px;background:#22c3c9;color:#fff;border-color:#22c3c9}
+.play{background:#22c3c9;color:#fff;border-color:#22c3c9;font-weight:800}
+.vnote{font-size:13.5px;color:var(--sub);min-height:20px}
+.sep{flex:1}
+.tblwrap{overflow:auto;border:1.5px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--soft);font-size:12.5px;color:var(--sub);padding:7px 4px;position:sticky;top:0;font-weight:700;line-height:1.25}
+td{padding:6px 4px;text-align:center;border-top:1px solid #eef0fa;white-space:nowrap}
+tr.cur td{background:var(--cur);font-weight:700}
+tr.calc td{color:#8a8fb0}
+tr[data-lv]{cursor:pointer}
+td.r{color:#c2410c;font-weight:700}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;line-height:1.05;margin:0 1px}
+.fr i{font-style:normal;padding:0 2px}
+.fr i:first-child{border-bottom:1.5px solid currentColor}
+td small{display:block;font-size:11px;color:#8a8fb0;font-weight:400}
+.q{min-height:30px;padding:2px 12px;border-radius:8px;background:#fff1e6;border-color:#ffc9a0;font-weight:800;color:#c2410c}
+.switch{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink)}
+.switch input{width:20px;height:20px}
+.insight{background:#f1fbf4;border:1.5px solid #c9ecd3;border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.6}
+.insight b{color:#16803b}
+.insight .warn{color:#b45309}
+.unit{font-size:12px;color:var(--sub);line-height:1.5}
+footer{text-align:center;color:var(--sub);font-size:13px;padding:6px 0 16px}
+.modal{position:fixed;inset:0;background:rgba(20,24,50,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.show{display:flex}
+.mbox{background:#fff;border-radius:18px;padding:14px;max-width:min(860px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:10px}
+.mbox img{max-width:100%;max-height:68vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);align-self:center}
+.mbox p{margin:0;font-size:14px;color:var(--sub)}
+.mbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.dl button.sub{background:#22c3c9;color:#fff}
+.form{display:grid;gap:8px}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--sub)}
+.form input{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;width:100%;color:var(--ink)}
+.mbox h3{margin:0;font-size:19px}
+.mbox.sub img{max-height:36vh}
+#subMsg.err{color:#c2410c;font-weight:700} #subMsg.ok{color:#16803b;font-weight:700}
+.gallery{position:fixed;inset:0;background:#eceefb;z-index:15;display:none;flex-direction:column}
+.gallery.show{display:flex}
+.gtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 16px;background:linear-gradient(135deg,var(--frame),var(--frame2));color:#fff}
+.gtop b{font-size:19px;margin-right:auto}
+.gtop .switch{color:#fff}
+.gmsg{padding:10px 16px;color:var(--sub);font-size:15px}
+.gmsg input{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;width:140px}
+.ggrid{flex:1;overflow:auto;padding:4px 16px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-content:start}
+.gcard{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(40,50,140,.08);cursor:pointer;border:2px solid transparent}
+.gcard:hover{border-color:#aab1e6}
+.gcard img{width:100%;aspect-ratio:12/7;object-fit:cover;display:block;background:#f4f5ff}
+.gcard div{padding:8px 10px}
+.gcard b{display:block;font-size:15px}
+.gcard span{font-size:13px;color:var(--sub)}
+.mbtns .go{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:800}
+@media (max-width:1180px){
+  .app{grid-template-columns:minmax(320px,380px) minmax(0,1fr)}
+  .panel.tbl{grid-column:1/-1}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .wrap.vw{height:min(92vw,560px)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40"><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M4 30 L12 30 L16 23 L20 30 L28 30 L24 23 L28 16 L20 16 L16 9 L12 16 L4 16 L8 23 Z"/></g><circle cx="33" cy="9" r="4" fill="#ffb067"/></svg>
+    나만의 프랙탈 공방
+  </div>
+  <div class="meta">
+    <input type="text" id="title" placeholder="작품 이름" maxlength="30">
+    <input type="text" id="maker" placeholder="만든 사람" maxlength="20">
+  </div>
+  <div class="dl">
+    <button id="btnSubmit" class="sub">📤 선생님께 제출</button>
+    <button id="btnGallery">🏛️ 갤러리</button>
+    <button id="btnPng">🖼️ 그림 저장</button>
+    <button id="btnCard" class="card">🪪 작품 카드 저장</button>
+  </div>
+</header>
+
+<nav class="presets" id="presets"></nav>
+
+<main class="app">
+  <section class="panel">
+    <div class="tabs">
+      <button data-mode="initial">① 처음 모양</button>
+      <button data-mode="rule">② 규칙</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <div class="row" id="refRow">
+      <span class="lab">기준 조각</span>
+      <button data-ref="seg" title="선분">선분</button>
+      <button data-ref="tri">삼각형</button>
+      <button data-ref="sq">정사각형</button>
+      <button data-ref="hex">육각형</button>
+      <button id="refRot" title="기준 조각 돌리기">↻</button>
+    </div>
+    <div class="wrap ed">
+      <canvas id="ed" class="main"></canvas>
+      <div class="float">
+        <button id="edIn" title="크게">＋</button>
+        <button id="edOut" title="작게">－</button>
+        <button id="edFit" title="맞추기">⤢</button>
+      </div>
+    </div>
+    <div class="row">
+      <span class="lab">조각 놓기</span>
+      <button class="addbtn" data-add="seg"><svg viewBox="0 0 24 24"><line x1="3" y1="17" x2="21" y2="7" stroke="#333" stroke-width="3" stroke-linecap="round"/></svg>선분</button>
+      <button class="addbtn" data-add="tri"><svg viewBox="0 0 24 24"><polygon points="3,20 21,20 12,4.5" fill="#2e9e44"/></svg>삼각형</button>
+      <button class="addbtn" data-add="sq"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="#fb8c00"/></svg>정사각형</button>
+      <button class="addbtn" data-add="hex"><svg viewBox="0 0 24 24"><polygon points="7,3.5 17,3.5 22,12 17,20.5 7,20.5 2,12" fill="#fdd835"/></svg>육각형</button>
+    </div>
+    <div class="row selrow" id="selRow">
+      <span class="lab">고른 조각</span>
+      <button id="sRot">↻ 돌리기</button>
+      <button id="sFlip">⇅ 뒤집기</button>
+      <button id="sGrow" class="grow">🌱 계속 자라기</button>
+      <button id="sDup">⧉ 복사</button>
+      <button id="sDel">🗑️</button>
+    </div>
+    <div class="row colors" id="colors"></div>
+    <div class="row">
+      <span class="lab">모눈</span>
+      <button data-grid="sq">▦ 정사각</button>
+      <button data-grid="tri">◬ 삼각</button>
+      <button data-grid="off">끄기</button>
+      <span class="sep"></span>
+      <button id="undo">↶ 되돌리기</button>
+      <button id="clear">전체 지우기</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="vbar">
+      <button class="lvbtn" id="lvMinus">－</button>
+      <div class="lv" id="lvText">0단계</div>
+      <button class="lvbtn" id="lvPlus">＋</button>
+      <button class="play" id="play">▶ 재생</button>
+      <span class="sep"></span>
+      <button id="vIn" title="확대">🔍＋</button>
+      <button id="vOut" title="축소">🔍－</button>
+      <button id="vFit">⤢ 맞추기</button>
+    </div>
+    <div class="wrap vw">
+      <canvas id="vw" class="main"></canvas>
+      <div class="badge" id="badge"></div>
+    </div>
+    <div class="vnote" id="vnote"></div>
+  </section>
+
+  <section class="panel tbl">
+    <div class="ptitle">📊 단계별 변화
+      <label class="switch"><input type="checkbox" id="predict"> 예측 모드</label>
+    </div>
+    <div class="tblwrap"><table id="tbl"></table></div>
+    <div class="unit" id="unit"></div>
+    <div class="insight" id="insight"></div>
+  </section>
+</main>
+<footer>나만의 프랙탈 공방 · © nal ssam</footer>
+
+<div class="modal" id="modal">
+  <div class="mbox">
+    <img id="mImg" alt="저장할 그림">
+    <p id="mMsg">태블릿에서는 그림을 길게 눌러 저장할 수도 있어요.</p>
+    <div class="mbtns">
+      <button id="mClose">닫기</button>
+      <button id="mSave" class="go">⬇️ 내려받기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="subModal">
+  <div class="mbox sub">
+    <h3>📤 선생님께 제출하기</h3>
+    <img id="subImg" alt="제출할 작품 카드">
+    <div class="form">
+      <label>반 코드 <input id="fCode" type="text" autocomplete="off" placeholder="선생님이 알려 준 코드"></label>
+      <label>번호와 이름 <input id="fName" type="text" maxlength="20" placeholder="예: 7번 김하늘"></label>
+      <label>작품 이름 <input id="fTitle" type="text" maxlength="30" placeholder="예: 별빛 눈송이"></label>
+    </div>
+    <p id="subMsg">지금 보이는 단계의 그림과 규칙, 표가 함께 제출돼요.</p>
+    <div class="mbtns">
+      <button id="subClose">닫기</button>
+      <button id="subGo" class="go">📤 제출하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="gallery" id="gal">
+  <div class="gtop">
+    <b>🏛️ 우리 반 프랙탈 갤러리</b>
+    <label class="switch"><input type="checkbox" id="gLatest" checked> 한 사람당 최신 작품만</label>
+    <button id="gRefresh">↻ 새로고침</button>
+    <button id="gClose">✕ 닫기</button>
+  </div>
+  <div class="gmsg" id="gMsg"></div>
+  <div class="ggrid" id="gGrid"></div>
+</div>
+
+<div class="modal" id="gView">
+  <div class="mbox">
+    <img id="gvImg" alt="친구 작품">
+    <p id="gvInfo"></p>
+    <div class="mbtns">
+      <button id="gvClose">닫기</button>
+      <button id="gvLoad" class="go">🔁 이 규칙 불러와서 바꿔 보기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===== 선생님 설정: 앱스크립트 웹 앱 주소(…/exec)를 아래 따옴표 안에 붙여 넣으세요 ===== */
+const API_URL = '';
+/* ============================================================================ */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const SQ3 = Math.sqrt(3);
+const LIMIT = 40000, LIVE_LIMIT = 8000, MAXLV = 12;
+const FONT = '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
+const COLORS = ['#e53935','#fb8c00','#fdd835','#2e9e44','#26c6da','#1e63d6','#7b3fbf','#f48fb1','#8d5524','#222222','#9e9e9e','#ffffff'];
+const SHAPES = {
+  seg:{name:'선분', pts:[[0,0],[1,0]], per:1, area:0},
+  tri:{name:'삼각형', pts:[[0,0],[1,0],[0.5,SQ3/2]], per:3, area:SQ3/4},
+  sq: {name:'정사각형', pts:[[0,0],[1,0],[1,1],[0,1]], per:4, area:1},
+  hex:{name:'육각형', pts:[[0,0],[1,0],[1.5,SQ3/2],[1,SQ3],[0,SQ3],[-0.5,SQ3/2]], per:6, area:3*SQ3/2},
+};
+const P = (t,px,py,vx,vy,c,g=true)=>({t,px,py,vx,vy,c,g});
+const REF_C = '#ff8fb0';
+
+/* ---------- presets ---------- */
+const PRESETS = [
+  {id:'koch', name:'코흐 눈송이', level:3, make:()=>{const b='#1e63d6';return {grid:'tri',
+    initial:[P('seg',0,0,3,3*SQ3,b),P('seg',3,3*SQ3,3,-3*SQ3,b),P('seg',6,0,-6,0,b)],
+    rule:{ref:P('seg',0,0,6,0,REF_C),kids:[P('seg',0,0,2,0,b),P('seg',2,0,1,SQ3,b),P('seg',3,SQ3,1,-SQ3,b),P('seg',4,0,2,0,b)]}};}},
+  {id:'tree', name:'프랙탈 나무', level:7, make:()=>({grid:'sq',
+    initial:[P('seg',0,0,0,6,'#8d5524')],
+    rule:{ref:P('seg',0,0,0,6,REF_C),kids:[P('seg',0,0,0,6,'#8d5524',false),P('seg',0,6,-2,3,'#2e9e44'),P('seg',0,6,2,3,'#2e9e44')]}})},
+  {id:'carpet', name:'시어핀스키 카펫', level:3, make:()=>{const c='#fb8c00',k=[];for(const [x,y] of [[0,0],[2,0],[4,0],[0,2],[4,2],[0,4],[2,4],[4,4]])k.push(P('sq',x,y,2,0,c));
+    return {grid:'sq',initial:[P('sq',0,0,6,0,c)],rule:{ref:P('sq',0,0,6,0,REF_C),kids:k}};}},
+  {id:'sier', name:'시어핀스키 삼각형', level:4, make:()=>{const c='#2e9e44';return {grid:'tri',
+    initial:[P('tri',0,0,6,0,c)],
+    rule:{ref:P('tri',0,0,6,0,REF_C),kids:[P('tri',0,0,3,0,c),P('tri',3,0,3,0,c),P('tri',1.5,1.5*SQ3,3,0,c)]}};}},
+  {id:'blank', name:'빈 종이', level:0, make:()=>({grid:'sq',
+    initial:[P('sq',0,0,6,0,'#e53935')],rule:{ref:P('sq',0,0,6,0,REF_C),kids:[]}})},
+];
+
+/* ---------- state ---------- */
+let S = null;                // {grid, initial, rule:{ref,kids}}
+let mode = 'rule', sel = -1, curColor = '#fb8c00';
+let level = 0, levels = [], stop = {}, built = null;
+let history = [], lastSnap = '';
+let predict = false, revealed = new Set();
+let playTimer = null, userMoved = false;
+const edV = {cx:3, cy:3, s:30}, vwV = {cx:0, cy:0, s:30};
+
+const snap = () => JSON.stringify({grid:S.grid, initial:S.initial, rule:S.rule});
+function store(){ try{ localStorage.setItem('fractal-studio-v1', JSON.stringify({s:JSON.parse(snap()), level, title:$('#title').value, maker:$('#maker').value})); }catch(e){} }
+function commit(){ if(lastSnap && lastSnap!==snap()){ history.push(lastSnap); if(history.length>60) history.shift(); } lastSnap = snap(); revealed.clear(); store(); rebuild(); }
+function loadPreset(pr){
+  const d = pr.make(); S = {grid:d.grid, initial:d.initial, rule:d.rule};
+  sel = -1; userMoved = false; stopPlay();
+  if(lastSnap) { history.push(lastSnap); }
+  lastSnap = snap(); revealed.clear();
+  rebuild(); level = Math.min(pr.level, levels.length-1);
+  mode = pr.id==='blank' ? 'rule' : mode;
+  fitEditor(); fitView(); renderAll(); store();
+}
+
+/* ---------- geometry ---------- */
+function piecePts(p){ return SHAPES[p.t].pts.map(([x,y])=>[p.px+p.vx*x-p.vy*y, p.py+p.vx*y+p.vy*x]); }
+const plen = p => Math.hypot(p.vx,p.vy);
+function rotV(x,y,deg){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return [x*c-y*s,x*s+y*c];}
+function snapLattice(x,y){
+  if(S.grid==='sq') return [Math.round(x),Math.round(y)];
+  if(S.grid==='tri'){
+    const h=SQ3/2, j0=Math.round(y/h); let best=null,bd=1e18;
+    for(let j=j0-1;j<=j0+1;j++){const i0=Math.round(x-j/2);for(let i=i0-1;i<=i0+1;i++){const px=i+j/2,py=j*h,d=(px-x)**2+(py-y)**2;if(d<bd){bd=d;best=[px,py];}}}
+    return best;
+  }
+  return [Math.round(x*2)/2, Math.round(y*2)/2];
+}
+function snapVec(dx,dy){ const L=Math.max(0.5,Math.round(Math.hypot(dx,dy)*2)/2), st=Math.PI/12, a=Math.round(Math.atan2(dy,dx)/st)*st; return [L*Math.cos(a),L*Math.sin(a)]; }
+const rotStep = () => S.grid==='sq'?90:S.grid==='tri'?60:15;
+
+/* ---------- build levels ---------- */
+function prepKids(st){
+  const r=st.rule.ref, d=r.vx*r.vx+r.vy*r.vy;
+  return st.rule.kids.map(k=>{const dx=k.px-r.px, dy=k.py-r.py;
+    return {t:k.t,c:k.c,g:k.g, ax:(dx*r.vx+dy*r.vy)/d, ay:(dy*r.vx-dx*r.vy)/d, bx:(k.vx*r.vx+k.vy*r.vy)/d, by:(k.vy*r.vx-k.vx*r.vy)/d};});
+}
+function buildLevels(st, limit){
+  const kids = prepKids(st);
+  const lv = [st.initial.map(p=>({...p}))]; let reason='max', next=0;
+  while(lv.length-1 < MAXLV){
+    const cur = lv[lv.length-1]; let grow=0; for(const p of cur) if(p.g) grow++;
+    if(!kids.length){reason='empty';break;}
+    if(!grow){reason='nogrow';break;}
+    next = cur.length-grow + grow*kids.length;
+    if(next>limit){reason='limit';break;}
+    const out=[];
+    for(const p of cur){
+      if(!p.g){out.push(p);continue;}
+      for(const k of kids) out.push({t:k.t,c:k.c,g:k.g,
+        px:p.px+p.vx*k.ax-p.vy*k.ay, py:p.py+p.vx*k.ay+p.vy*k.ax,
+        vx:p.vx*k.bx-p.vy*k.by, vy:p.vx*k.by+p.vy*k.bx});
+    }
+    lv.push(out);
+  }
+  return {levels:lv, reason, next};
+}
+function bboxOf(arrs){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const arr of arrs) for(const p of arr){ const pts=SHAPES[p.t].pts;
+    for(let i=0;i<pts.length;i++){ const a=pts[i][0], b=pts[i][1], x=p.px+p.vx*a-p.vy*b, y=p.py+p.vx*b+p.vy*a;
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+  if(!isFinite(x0)) return [-1,-1,7,7];
+  return [x0,y0,x1,y1];
+}
+
+/* ---------- table math ---------- */
+function enclosedArea(arr){
+  if(!arr.length || arr.some(p=>p.t!=='seg')) return null;
+  const bb=bboxOf([arr]), eps=1e-7*Math.max(1,bb[2]-bb[0],bb[3]-bb[1]);
+  let a=0;
+  for(let i=0;i<arr.length;i++){
+    const p=arr[i], q=arr[(i+1)%arr.length], ex=p.px+p.vx, ey=p.py+p.vy;
+    if(Math.abs(ex-q.px)>eps||Math.abs(ey-q.py)>eps) return null;
+    a += p.px*ey - ex*p.py;
+  }
+  return Math.abs(a)/2 > eps ? Math.abs(a)/2 : null;
+}
+function polysOverlap(A,B){
+  const eps=1e-7;
+  for(const Pp of [A,B]) for(let i=0;i<Pp.length;i++){
+    const [x1,y1]=Pp[i],[x2,y2]=Pp[(i+1)%Pp.length]; let nx=y1-y2, ny=x2-x1; const L=Math.hypot(nx,ny); if(L<1e-12) continue; nx/=L; ny/=L;
+    let a1=Infinity,a2=-Infinity,b1=Infinity,b2=-Infinity;
+    for(const q of A){const d=q[0]*nx+q[1]*ny; if(d<a1)a1=d; if(d>a2)a2=d;}
+    for(const q of B){const d=q[0]*nx+q[1]*ny; if(d<b1)b1=d; if(d>b2)b2=d;}
+    if(a2<=b1+eps||b2<=a1+eps) return false;
+  }
+  return true;
+}
+function anyOverlap(arr){
+  const polys=arr.filter(p=>p.t!=='seg').map(piecePts);
+  for(let i=0;i<polys.length;i++) for(let j=i+1;j<polys.length;j++) if(polysOverlap(polys[i],polys[j])) return true;
+  return false;
+}
+function computeTable(){
+  const ref=S.rule.ref, refL=plen(ref), kids=S.rule.kids;
+  let grow=0,fixed=0,Gl=0,Gl2=0,Pg=0,Ag=0,Pf=0,Af=0;
+  for(const p of S.initial){const L=plen(p),sh=SHAPES[p.t];
+    if(p.g){grow++;Gl+=L;Gl2+=L*L;Pg+=sh.per*L;Ag+=sh.area*L*L;} else {fixed++;Pf+=sh.per*L;Af+=sh.area*L*L;}}
+  let g=0,f=0,sG1=0,sG2=0,sPg=0,sAg=0,sPf=0,sAf=0;
+  for(const k of kids){const b=plen(k)/refL, sh=SHAPES[k.t];
+    if(k.g){g++;sG1+=b;sG2+=b*b;sPg+=sh.per*b;sAg+=sh.area*b*b;} else {f++;sPf+=sh.per*b;sAf+=sh.area*b*b;}}
+  const drawn = levels.length-1;
+  let maxRow;
+  if(!kids.length||!grow) maxRow=0; else if(!g) maxRow=1; else maxRow=Math.min(MAXLV,Math.max(drawn,8));
+  const allSeg = S.initial.length>0 && S.initial.every(p=>p.t==='seg') && kids.every(k=>k.t==='seg');
+  let areaMode = allSeg ? 'enclosed' : 'sum';
+  const rows=[];
+  for(let n=0;n<=maxRow;n++){
+    const row={n, count:grow+fixed, P:Pf+Pg, A:Af+Ag, drawn:n<=drawn};
+    if(allSeg) row.A = n<=drawn ? enclosedArea(levels[n]) : undefined;
+    rows.push(row);
+    const nPf=Pf+Gl*sPf, nAf=Af+Gl2*sAf, nPg=Gl*sPg, nAg=Gl2*sAg, nGl=Gl*sG1, nGl2=Gl2*sG2;
+    fixed=fixed+grow*f; grow=grow*g; Pf=nPf;Af=nAf;Pg=nPg;Ag=nAg;Gl=nGl;Gl2=nGl2;
+  }
+  if(allSeg && rows[0].A==null) areaMode='none';
+  const overlap = anyOverlap(kids) || anyOverlap(S.initial);
+  return {rows, areaMode, allSeg, overlap};
+}
+
+/* ---------- number formatting ---------- */
+function toFrac(x,maxDen=999){
+  if(!isFinite(x)||x<0) return null;
+  let h0=0,h1=1,k0=1,k1=0,b=x;
+  for(let i=0;i<25;i++){
+    const a=Math.floor(b), h2=a*h1+h0, k2=a*k1+k0;
+    if(k2>maxDen) break;
+    h0=h1;h1=h2;k0=k1;k1=k2;
+    if(Math.abs(x-h1/k1)<=1e-11*Math.max(1,x)) return [h1,k1];
+    const r=b-a; if(r<1e-12) break; b=1/r;
+  }
+  return null;
+}
+const r2 = x => x>0 && x<0.01 ? String(+x.toPrecision(2)) : (Math.round(x*100)/100).toLocaleString('ko-KR',{maximumFractionDigits:2});
+function ratioHTML(x){
+  const f=toFrac(x,99);
+  if(f){ return f[1]===1 ? '×'+f[0] : `×<span class="fr"><i>${f[0]}</i><i>${f[1]}</i></span>`; }
+  return '×'+(Math.round(x*1000)/1000);
+}
+function ratioText(x){ const f=toFrac(x,99); return f ? (f[1]===1?String(f[0]):`${f[0]}/${f[1]}`) : String(Math.round(x*1000)/1000); }
+function numHTML(x, approx=true){
+  if(x==null||!isFinite(x)) return '—';
+  if(x>=1e6) return Math.round(x).toLocaleString('ko-KR');
+  const f=x<1000?toFrac(x):null;
+  if(f){const [h,k]=f; if(k===1) return h.toLocaleString('ko-KR');
+    const w=Math.floor(h/k), r=h-w*k;
+    return `${w?w:''}<span class="fr"><i>${r}</i><i>${k}</i></span>${approx?`<small>≈ ${r2(x)}</small>`:''}`;}
+  return r2(x);
+}
+function numText(x, approx=true){
+  if(x==null||!isFinite(x)) return '—';
+  if(x>=1e6) return Math.round(x).toLocaleString('ko-KR');
+  const f=x<1000?toFrac(x):null;
+  if(f){const [h,k]=f; if(k===1) return h.toLocaleString('ko-KR'); const w=Math.floor(h/k),r=h-w*k;
+    return `${w?w+' ':''}${r}/${k}${approx?` (≈${r2(x)})`:''}`;}
+  return r2(x);
+}
+
+/* ---------- drawing ---------- */
+function makeV(view, W, H, dpr){ const s=view.s*dpr; return {s, ox:W/2-view.cx*s, oy:H/2+view.cy*s, dpr}; }
+const X=(V,x)=>V.ox+x*V.s, Y=(V,y)=>V.oy-y*V.s;
+function drawPieces(ctx, pieces, V, opt={}){
+  const n=pieces.length, stroke=!opt.noStroke && n<5000;
+  const groups=new Map(), segs=[];
+  const s=V.s, ox=V.ox, oy=V.oy, CHUNK=256;
+  // one Path2D per color, but cut into small chunks: a single huge path is very slow to fill
+  for(const p of pieces){
+    if(p.t==='seg'){segs.push(p);continue;}
+    let g=groups.get(p.c); if(!g){g={paths:[],cur:null,cnt:0};groups.set(p.c,g);}
+    if(!g.cur||g.cnt>=CHUNK){g.cur=new Path2D();g.paths.push(g.cur);g.cnt=0;}
+    const path=g.cur; g.cnt++;
+    const pts=SHAPES[p.t].pts;
+    for(let i=0;i<pts.length;i++){ const a=pts[i][0], b=pts[i][1];
+      const x=ox+(p.px+p.vx*a-p.vy*b)*s, y=oy-(p.py+p.vx*b+p.vy*a)*s;
+      if(i) path.lineTo(x,y); else path.moveTo(x,y); }
+    path.closePath();
+  }
+  for(const [c,g] of groups){
+    ctx.fillStyle=c;
+    for(const path of g.paths) ctx.fill(path);
+    if(stroke){ctx.strokeStyle='rgba(20,20,40,.38)';ctx.lineWidth=Math.max(1,V.dpr*(n<400?1.2:0.7));ctx.lineJoin='round';for(const path of g.paths) ctx.stroke(path);}
+  }
+  ctx.lineCap='round';
+  const wOf = p => opt.editor ? 5*V.dpr : Math.min(9*V.dpr, Math.max(1.6*V.dpr, plen(p)*V.s*0.035));
+  // group segments by color + rounded width -> few stroke calls
+  const sg=new Map();
+  for(const p of segs){
+    const w=Math.round(wOf(p)*2)/2, key=p.c+'|'+w;
+    let g=sg.get(key); if(!g){g={c:p.c,w,path:new Path2D(),cnt:0,all:[]};g.all.push(g.path);sg.set(key,g);}
+    if(++g.cnt>2000){g.path=new Path2D();g.all.push(g.path);g.cnt=0;}
+    g.path.moveTo(ox+p.px*s, oy-p.py*s); g.path.lineTo(ox+(p.px+p.vx)*s, oy-(p.py+p.vy)*s);
+  }
+  for(const g of [...sg.values()].sort((a,b)=>b.w-a.w)){ctx.strokeStyle=g.c;ctx.lineWidth=g.w;for(const pth of g.all) ctx.stroke(pth);}
+}
+function arrowHead(ctx,V,p,color,size){
+  const ex=X(V,p.px+p.vx), ey=Y(V,p.py+p.vy), a=Math.atan2(-(p.vy),p.vx);
+  ctx.fillStyle=color; ctx.beginPath();
+  ctx.moveTo(ex,ey); ctx.lineTo(ex-size*Math.cos(a-0.45),ey-size*Math.sin(a-0.45)); ctx.lineTo(ex-size*Math.cos(a+0.45),ey-size*Math.sin(a+0.45)); ctx.closePath(); ctx.fill();
+}
+function drawGrid(ctx,V,W,H,grid,light){
+  const x0=(0-V.ox)/V.s, x1=(W-V.ox)/V.s, y1=(V.oy-0)/V.s, y0=(V.oy-H)/V.s;
+  if(grid==='off') return;
+  ctx.lineWidth=V.dpr;
+  if(grid==='sq'){
+    for(let i=Math.floor(x0);i<=Math.ceil(x1);i++){ctx.strokeStyle= i%6===0 ? (light?'#e3e6f3':'#c9cfee') : (light?'#f0f1f8':'#e6e8f5');ctx.beginPath();ctx.moveTo(X(V,i),0);ctx.lineTo(X(V,i),H);ctx.stroke();}
+    for(let j=Math.floor(y0);j<=Math.ceil(y1);j++){ctx.strokeStyle= j%6===0 ? (light?'#e3e6f3':'#c9cfee') : (light?'#f0f1f8':'#e6e8f5');ctx.beginPath();ctx.moveTo(0,Y(V,j));ctx.lineTo(W,Y(V,j));ctx.stroke();}
+    if(!light && V.s>12*V.dpr){ctx.fillStyle='#b5bce4';for(let i=Math.floor(x0);i<=Math.ceil(x1);i++)for(let j=Math.floor(y0);j<=Math.ceil(y1);j++){ctx.beginPath();ctx.arc(X(V,i),Y(V,j),1.6*V.dpr,0,7);ctx.fill();}}
+  } else {
+    const h=SQ3/2;
+    ctx.strokeStyle=light?'#f0f1f8':'#e6e8f5';
+    for(let j=Math.floor(y0/h);j<=Math.ceil(y1/h);j++){ctx.beginPath();ctx.moveTo(0,Y(V,j*h));ctx.lineTo(W,Y(V,j*h));ctx.stroke();}
+    const span=Math.max(Math.abs(y0),Math.abs(y1))/SQ3+2;
+    for(let k=Math.floor(x0-span);k<=Math.ceil(x1+span);k++){
+      for(const sgn of [1,-1]){ctx.beginPath();ctx.moveTo(X(V,k+sgn*y0/SQ3),Y(V,y0));ctx.lineTo(X(V,k+sgn*y1/SQ3),Y(V,y1));ctx.stroke();}
+    }
+    if(!light && V.s>12*V.dpr){ctx.fillStyle='#b5bce4';for(let j=Math.floor(y0/h);j<=Math.ceil(y1/h);j++)for(let i=Math.floor(x0-j/2)-1;i<=Math.ceil(x1-j/2)+1;i++){ctx.beginPath();ctx.arc(X(V,i+j/2),Y(V,j*h),1.6*V.dpr,0,7);ctx.fill();}}
+  }
+}
+function drawRef(ctx,V,ref){
+  const d=V.dpr;
+  if(ref.t==='seg'){
+    ctx.strokeStyle='rgba(255,79,135,.35)';ctx.lineWidth=14*d;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(X(V,ref.px),Y(V,ref.py));ctx.lineTo(X(V,ref.px+ref.vx),Y(V,ref.py+ref.vy));ctx.stroke();
+  } else {
+    const pts=piecePts(ref); ctx.beginPath(); pts.forEach(([x,y],i)=>i?ctx.lineTo(X(V,x),Y(V,y)):ctx.moveTo(X(V,x),Y(V,y))); ctx.closePath();
+    ctx.fillStyle='rgba(255,143,176,.42)'; ctx.fill(); ctx.setLineDash([6*d,5*d]); ctx.strokeStyle='#ff4f87'; ctx.lineWidth=1.5*d; ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.fillStyle='#ff4f87';
+  ctx.beginPath();ctx.arc(X(V,ref.px),Y(V,ref.py),5*d,0,7);ctx.fill();
+  arrowHead(ctx,V,ref,'#ff4f87',13*d);
+}
+function drawPins(ctx,V,arr){
+  ctx.font=`${14*V.dpr}px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const p of arr){ if(p.g) continue; const pts=piecePts(p); let cx=0,cy=0; pts.forEach(q=>{cx+=q[0];cy+=q[1];}); cx/=pts.length; cy/=pts.length; ctx.fillText('📌',X(V,cx),Y(V,cy)); }
+}
+function drawSelection(ctx,V,p){
+  const d=V.dpr, pts=piecePts(p);
+  if(p.t!=='seg'){ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(X(V,x),Y(V,y)):ctx.moveTo(X(V,x),Y(V,y)));ctx.closePath();ctx.setLineDash([5*d,4*d]);ctx.strokeStyle='#1d2340';ctx.lineWidth=2*d;ctx.stroke();ctx.setLineDash([]);}
+  ctx.strokeStyle='#ff4f87';ctx.lineWidth=4*d;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(X(V,p.px),Y(V,p.py));ctx.lineTo(X(V,p.px+p.vx),Y(V,p.py+p.vy));ctx.stroke();
+  ctx.lineWidth=2.5*d;
+  ctx.fillStyle='#fff';ctx.strokeStyle='#ff4f87';ctx.beginPath();ctx.arc(X(V,p.px),Y(V,p.py),10*d,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ff4f87';ctx.beginPath();ctx.arc(X(V,p.px+p.vx),Y(V,p.py+p.vy),10*d,0,7);ctx.fill();
+}
+
+/* ---------- canvases ---------- */
+const ed=$('#ed'), vw=$('#vw'), edctx=ed.getContext('2d'), vwctx=vw.getContext('2d');
+function sizeCanvas(c){const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;const W=Math.max(1,Math.round(r.width*dpr)),H=Math.max(1,Math.round(r.height*dpr));if(c.width!==W||c.height!==H){c.width=W;c.height=H;}return {w:r.width,h:r.height,dpr};}
+const curArr = () => mode==='rule' ? S.rule.kids : S.initial;
+
+function drawEditor(){
+  const {dpr}=sizeCanvas(ed), W=ed.width, H=ed.height, ctx=edctx;
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#fffdf7'; ctx.fillRect(0,0,W,H);
+  const V=makeV(edV,W,H,dpr);
+  drawGrid(ctx,V,W,H,S.grid,false);
+  if(mode==='rule') drawRef(ctx,V,S.rule.ref);
+  const arr=curArr();
+  drawPieces(ctx,arr,V,{editor:true});
+  for(const p of arr) if(p.t==='seg') arrowHead(ctx,V,p,p.c==='#ffffff'?'#999':p.c,12*dpr);
+  drawPins(ctx,V,arr);
+  if(sel>=0&&arr[sel]) drawSelection(ctx,V,arr[sel]);
+  if(!arr.length){ctx.fillStyle='#8a8fb0';ctx.font=`${15*dpr}px ${FONT}`;ctx.textAlign='center';ctx.fillText(mode==='rule'?'아래 [조각 놓기]로 조각을 놓아 보세요':'처음 모양에 놓을 조각을 골라 보세요',W/2,H-24*dpr);}
+}
+function drawView(){
+  const {dpr}=sizeCanvas(vw), W=vw.width, H=vw.height, ctx=vwctx;
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  const V=makeV(vwV,W,H,dpr);
+  drawGrid(ctx,V,W,H,S.grid==='off'?'off':S.grid,true);
+  const lv=Math.min(level,levels.length-1);
+  drawPieces(ctx,levels[lv]||[],V,{});
+  // keep a bitmap copy so panning/zooming can just move the picture
+  if(!vwCache) vwCache=document.createElement('canvas');
+  if(vwCache.width!==W||vwCache.height!==H){vwCache.width=W;vwCache.height=H;}
+  vwCache.getContext('2d').drawImage(vw,0,0);
+  cacheV={cx:vwV.cx,cy:vwV.cy,s:vwV.s,dpr};
+}
+let vwCache=null, cacheV=null, viewReq=0, viewIdle=0;
+function fastView(){
+  if(!cacheV){drawView();return;}
+  const W=vw.width,H=vw.height,ctx=vwctx,dpr=cacheV.dpr,k=vwV.s/cacheV.s;
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  const dx=W/2+(cacheV.cx-vwV.cx)*vwV.s*dpr-k*W/2, dy=H/2-(cacheV.cy-vwV.cy)*vwV.s*dpr-k*H/2;
+  ctx.drawImage(vwCache,dx,dy,W*k,H*k);
+}
+// during gestures: move the saved picture every frame, redraw sharply once the hand stops
+function requestView(){
+  if(!viewReq) viewReq=requestAnimationFrame(()=>{viewReq=0;fastView();});
+  clearTimeout(viewIdle); viewIdle=setTimeout(()=>{ if(!pointers.size) drawView(); else requestView(); },160);
+}
+function fitTo(view,bb,w,h,margin){
+  const bw=Math.max(bb[2]-bb[0],1e-6), bh=Math.max(bb[3]-bb[1],1e-6);
+  view.s=Math.min(w/(bw+2*margin*bw||1), h/(bh+2*margin*bh||1));
+  if(!isFinite(view.s)||view.s<=0) view.s=30;
+  view.cx=(bb[0]+bb[2])/2; view.cy=(bb[1]+bb[3])/2;
+}
+function fitEditor(){
+  const r=ed.getBoundingClientRect(); if(!r.width) return;
+  const arrs=[curArr()]; if(mode==='rule') arrs.push([S.rule.ref]);
+  let bb=bboxOf(arrs); const cx=(bb[0]+bb[2])/2, cy=(bb[1]+bb[3])/2, half=Math.max(5,(bb[2]-bb[0])/2,(bb[3]-bb[1])/2)+1.6;
+  edV.cx=cx; edV.cy=cy; edV.s=Math.min(r.width,r.height)/(2*half);
+}
+function fitView(){
+  const r=vw.getBoundingClientRect(); if(!r.width) return;
+  const bb=bboxOf(levels); const bw=bb[2]-bb[0], bh=bb[3]-bb[1], m=Math.max(bw,bh)*0.06+0.5;
+  vwV.cx=(bb[0]+bb[2])/2; vwV.cy=(bb[1]+bb[3])/2; vwV.s=Math.min(r.width/(bw+2*m), r.height/(bh+2*m));
+}
+
+/* ---------- rebuild & UI ---------- */
+function rebuild(live=false){
+  const prevMax = levels.length-1;
+  built = buildLevels(S, live?LIVE_LIMIT:LIMIT);
+  levels = built.levels;
+  if(!live){ level = Math.min(level, levels.length-1); if(prevMax===0 && level===0 && levels.length>1) level=1; }
+  if(!userMoved) fitView();
+  if(live){ drawView(); return; }   // while dragging: only the picture, table waits for release
+  renderAll();
+}
+let liveReq=0;
+function scheduleLive(){ if(liveReq) return; liveReq=requestAnimationFrame(()=>{liveReq=0; rebuild(true);}); }
+
+function renderAll(){ drawEditor(); drawView(); updateUI(); renderTable(); }
+function updateUI(){
+  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  $('#refRow').style.display = mode==='rule'?'flex':'none';
+  $$('[data-ref]').forEach(b=>b.classList.toggle('on',b.dataset.ref===S.rule.ref.t));
+  $$('[data-grid]').forEach(b=>b.classList.toggle('on',b.dataset.grid===S.grid));
+  $('#hint').innerHTML = mode==='rule'
+    ? '<b>분홍 기준 조각 하나</b>가 다음 단계에 어떻게 바뀔지 정해요. 놓은 조각마다 이 규칙이 <b>끝없이 다시</b> 적용돼요. 조각 아래 변의 두 점(○ 시작, ● 끝)을 모눈에 맞춰 끌면 크기와 방향이 바뀌어요.'
+    : '<b>0단계 그림</b>이에요. 조각을 놓고 두 점(○ 시작, ● 끝)을 끌어 크기와 방향을 정해요. 여러 조각을 놓아도 돼요.';
+  const arr=curArr(), p=arr[sel];
+  $('#selRow').classList.toggle('off',!p);
+  const gb=$('#sGrow'); gb.classList.toggle('fixed',!!p&&!p.g); gb.textContent = p&&!p.g ? '📌 그대로 두기' : '🌱 계속 자라기';
+  $$('#colors button').forEach(b=>b.classList.toggle('on',b.dataset.c===curColor));
+  const lv=Math.min(level,levels.length-1), max=levels.length-1;
+  $('#lvText').textContent=`${lv}단계`;
+  $('#lvMinus').disabled = lv<=0; $('#lvPlus').disabled = lv>=max;
+  $('#badge').textContent = `${lv}단계 · 조각 ${(levels[lv]||[]).length.toLocaleString('ko-KR')}개`;
+  const msg = {empty:'② 규칙에 조각을 놓으면 단계를 올릴 수 있어요.', nogrow:'더 자랄 조각이 없어서 여기서 멈춰요. (모든 조각이 📌 그대로 두기예요)',
+    limit:`${max+1}단계는 조각이 ${built.next.toLocaleString('ko-KR')}개나 돼서 그리지 못해요. 그래도 표에서 계산은 계속 볼 수 있어요!`, max:`${MAXLV}단계까지 그렸어요.`};
+  $('#vnote').textContent = lv===max ? (msg[built.reason]||'') : '손가락으로 끌어 옮기고, 두 손가락으로 벌려 확대할 수 있어요.';
+  $('#play').textContent = playTimer ? '■ 멈춤' : '▶ 재생';
+}
+function renderTable(){
+  if(!built.table) built.table=computeTable();
+  const T=built.table, lv=Math.min(level,levels.length-1);
+  const perLab = T.allSeg ? '선 길이의 합' : '둘레의 합';
+  const showA = T.areaMode!=='none';
+  const areaLab = T.areaMode==='enclosed' ? '둘러싼 넓이' : '넓이의 합';
+  let h=`<thead><tr><th>단계</th><th>조각 수</th><th>${perLab}</th><th>몇 배?</th>${showA?`<th>${areaLab}</th><th>몇 배?</th>`:''}</tr></thead><tbody>`;
+  const cell=(n,key,html,cls='')=>{ if(predict && n>lv && !revealed.has(n+key)) return `<td class="${cls}"><button class="q" data-k="${n+key}">?</button></td>`; return `<td class="${cls}">${html}</td>`; };
+  T.rows.forEach((r,i)=>{
+    const prev=T.rows[i-1];
+    const pr = prev && prev.P>0 ? r.P/prev.P : null;
+    const ar = prev && prev.A>0 && r.A!=null ? r.A/prev.A : null;
+    h+=`<tr data-lv="${r.n}" class="${r.n===lv?'cur':''} ${r.drawn?'':'calc'}"><td>${r.n}${r.drawn?'':'<small>계산만</small>'}</td>`;
+    h+=cell(r.n,'c',r.count.toLocaleString('ko-KR'));
+    h+=cell(r.n,'p',numHTML(r.P));
+    h+=cell(r.n,'pr',pr==null?'':ratioHTML(pr),'r');
+    if(showA){ h+=cell(r.n,'a', r.A===undefined?'<small>그린 단계까지만</small>':numHTML(r.A)); h+=cell(r.n,'ar',ar==null?'':ratioHTML(ar),'r'); }
+    h+='</tr>';
+  });
+  $('#tbl').innerHTML=h+'</tbody>';
+  $('#unit').innerHTML = `길이 단위: 모눈 1칸 · 넓이 단위: 한 변이 1칸인 정사각형${T.areaMode==='none'?' · 선으로만 되어 있고 닫힌 모양이 아니라서 넓이가 없어요':''}${T.rows.some(r=>!r.drawn)?' · 회색 줄은 너무 많아 그리지는 못하고 계산만 한 단계예요':''}`;
+  // insight
+  let ins='';
+  if(predict){ ins='🔒 예측 모드: 다음 단계 값을 먼저 예상해서 적어 본 뒤 <b>?</b>를 눌러 확인해 보세요.'; }
+  else if(T.rows.length<2){ ins='💡 규칙에 조각을 놓고 단계를 올리면, 둘레와 넓이가 어떻게 변하는지 여기서 알려 줄게요.'; }
+  else {
+    ins = trendText(perLab, T.rows.map(r=>r.P), true);
+    if(showA) ins += '<br>' + trendText(areaLab, T.rows.map(r=>r.A).filter(v=>v!=null&&v!==undefined), false);
+  }
+  if(T.overlap && T.areaMode==='sum') ins+='<br><span class="warn">⚠️ 조각끼리 겹쳐 있어서 넓이의 합이 실제로 보이는 넓이보다 크게 계산돼요.</span>';
+  $('#insight').innerHTML=ins;
+}
+function trendText(label, vals, isPer){
+  const r=[]; for(let i=1;i<vals.length;i++) if(vals[i-1]>0) r.push(vals[i]/vals[i-1]);
+  if(!r.length) return `💡 <b>${label}</b>: 변화를 보려면 단계가 더 필요해요.`;
+  const last=r[r.length-1], same=r.length>=2 && r.slice(1).every(x=>Math.abs(x-last)<1e-9*Math.max(1,last));
+  const ft = ratioText(last);
+  if(Math.abs(last-1)<1e-9) return `💡 <b>${label}</b>: 단계가 올라가도 <b>변하지 않아요</b>.`;
+  if(same && last>1) return `💡 <b>${label}</b>: 단계마다 <b>×${ft}</b>배씩 커져요. 계속하면 <b>끝없이</b> 커져요!`;
+  if(same && last<1) return `💡 <b>${label}</b>: 단계마다 <b>×${ft}</b>배씩 줄어요. 계속하면 <b>0에 가까워져요</b>.`;
+  const inc = vals[vals.length-1]>vals[0];
+  if(inc){ const d=[]; for(let i=1;i<vals.length;i++) d.push(vals[i]-vals[i-1]);
+    const shrinking = d.length>=3 && d[d.length-1]<d[d.length-2];
+    return shrinking ? `💡 <b>${label}</b>: 늘어나지만 <b>늘어나는 양이 점점 작아져요</b>. 어떤 값을 넘지 못하는 걸까요?` : `💡 <b>${label}</b>: 단계가 올라갈수록 커지고 있어요.`; }
+  return `💡 <b>${label}</b>: 단계가 올라갈수록 줄어들고 있어요.`;
+}
+
+/* ---------- editor interaction ---------- */
+function edWorld(e){const r=ed.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;return {mx,my,w:[edV.cx+(mx-r.width/2)/edV.s, edV.cy-(my-r.height/2)/edV.s]};}
+function distSeg(w,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((w[0]-a[0])*dx+(w[1]-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(w[0]-a[0]-t*dx,w[1]-a[1]-t*dy);}
+function inPoly(w,pts){let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i],[xj,yj]=pts[j];if(((yi>w[1])!==(yj>w[1]))&&(w[0]<(xj-xi)*(w[1]-yi)/(yj-yi)+xi))c=!c;}return c;}
+function hitTest(arr,w,tol){
+  for(let i=arr.length-1;i>=0;i--){const p=arr[i];
+    if(p.t==='seg'){ if(distSeg(w,[p.px,p.py],[p.px+p.vx,p.py+p.vy])<tol) return i; }
+    else if(inPoly(w,piecePts(p))) return i;}
+  return -1;
+}
+let drag=null;
+const pointers=new Map();
+ed.addEventListener('pointerdown',e=>{
+  ed.setPointerCapture(e.pointerId);
+  const {mx,my,w}=edWorld(e), arr=curArr(), tol=18/edV.s;
+  if(sel>=0&&arr[sel]){const p=arr[sel];
+    if(Math.hypot(w[0]-p.px-p.vx,w[1]-p.py-p.vy)<tol){drag={k:'end'};return;}
+    if(Math.hypot(w[0]-p.px,w[1]-p.py)<tol){drag={k:'start'};return;}}
+  const hit=hitTest(arr,w,12/edV.s);
+  if(hit>=0){sel=hit;const p=arr[hit];drag={k:'body',dx:w[0]-p.px,dy:w[1]-p.py};
+    if(arr[hit].c) {/* keep color */}
+    drawEditor();updateUI();return;}
+  drag={k:'pan',sx:mx,sy:my,cx:edV.cx,cy:edV.cy,moved:false};
+});
+ed.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  const {mx,my,w}=edWorld(e);
+  if(drag.k==='pan'){const dx=mx-drag.sx,dy=my-drag.sy;if(Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved){edV.cx=drag.cx-dx/edV.s;edV.cy=drag.cy+dy/edV.s;requestEditor();}return;}
+  const p=curArr()[sel]; if(!p) return;
+  const old=[p.px,p.py,p.vx,p.vy];
+  if(drag.k==='body'){const q=snapLattice(w[0]-drag.dx,w[1]-drag.dy);p.px=q[0];p.py=q[1];}
+  else if(drag.k==='end'){let q; if(S.grid==='off'){const v=snapVec(w[0]-p.px,w[1]-p.py);q=[p.px+v[0],p.py+v[1]];} else q=snapLattice(w[0],w[1]);
+    const vx=q[0]-p.px,vy=q[1]-p.py; if(Math.hypot(vx,vy)<1e-9) return; p.vx=vx;p.vy=vy;}
+  else if(drag.k==='start'){const E=[p.px+p.vx,p.py+p.vy];let q; if(S.grid==='off'){const v=snapVec(E[0]-w[0],E[1]-w[1]);q=[E[0]-v[0],E[1]-v[1]];} else q=snapLattice(w[0],w[1]);
+    const vx=E[0]-q[0],vy=E[1]-q[1]; if(Math.hypot(vx,vy)<1e-9) return; p.px=q[0];p.py=q[1];p.vx=vx;p.vy=vy;}
+  if(old.some((v,i)=>Math.abs(v-[p.px,p.py,p.vx,p.vy][i])>1e-12)){drag.changed=true; requestEditor(); scheduleLive();}
+});
+function edUp(){
+  if(!drag) return;
+  if(drag.k==='pan'&&!drag.moved){sel=-1;drawEditor();updateUI();}
+  if(drag.changed){userMoved=false;commit();}
+  drag=null;
+}
+ed.addEventListener('pointerup',edUp); ed.addEventListener('pointercancel',edUp);
+ed.addEventListener('wheel',e=>{e.preventDefault();edV.s*=e.deltaY<0?1.12:1/1.12;requestEditor();},{passive:false});
+let edReq=0; function requestEditor(){ if(!edReq) edReq=requestAnimationFrame(()=>{edReq=0;drawEditor();}); }
+
+/* ---------- view interaction (pan / pinch) ---------- */
+let vdrag=null;
+function vwPt(e){const r=vw.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,r];}
+vw.addEventListener('pointerdown',e=>{vw.setPointerCapture(e.pointerId);const [x,y]=vwPt(e);pointers.set(e.pointerId,[x,y]);
+  if(pointers.size===1) vdrag={sx:x,sy:y,cx:vwV.cx,cy:vwV.cy};
+  else if(pointers.size===2){const [a,b]=[...pointers.values()];vdrag={pinch:true,d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:vwV.s,cx:vwV.cx,cy:vwV.cy,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2};}
+});
+vw.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId)||!vdrag) return; const [x,y,r]=vwPt(e); pointers.set(e.pointerId,[x,y]);
+  if(vdrag.pinch && pointers.size>=2){const [a,b]=[...pointers.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const ns=vdrag.s*d/vdrag.d; const wx=vdrag.cx+(vdrag.mx-r.width/2)/vdrag.s, wy=vdrag.cy-(vdrag.my-r.height/2)/vdrag.s;
+    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2; vwV.s=ns; vwV.cx=wx-(mx-r.width/2)/ns; vwV.cy=wy+(my-r.height/2)/ns;}
+  else if(!vdrag.pinch){vwV.cx=vdrag.cx-(x-vdrag.sx)/vwV.s; vwV.cy=vdrag.cy+(y-vdrag.sy)/vwV.s;}
+  userMoved=true; requestView();
+});
+function vwUp(e){pointers.delete(e.pointerId); if(pointers.size===1){const [a]=[...pointers.values()];vdrag={sx:a[0],sy:a[1],cx:vwV.cx,cy:vwV.cy};} else if(!pointers.size) vdrag=null;}
+vw.addEventListener('pointerup',vwUp); vw.addEventListener('pointercancel',vwUp);
+vw.addEventListener('wheel',e=>{e.preventDefault();const [x,y,r]=vwPt(e);const f=e.deltaY<0?1.15:1/1.15;
+  const wx=vwV.cx+(x-r.width/2)/vwV.s, wy=vwV.cy-(y-r.height/2)/vwV.s; vwV.s*=f; vwV.cx=wx-(x-r.width/2)/vwV.s; vwV.cy=wy+(y-r.height/2)/vwV.s; userMoved=true; requestView();},{passive:false});
+
+/* ---------- buttons ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;sel=-1;fitEditor();renderAll();});
+$$('[data-ref]').forEach(b=>b.onclick=()=>{S.rule.ref.t=b.dataset.ref;fitEditor();commit();});
+$('#refRot').onclick=()=>{const r=S.rule.ref;[r.vx,r.vy]=rotV(r.vx,r.vy,rotStep());fitEditor();commit();};
+$$('[data-add]').forEach(b=>b.onclick=()=>{
+  const arr=curArr(), size=mode==='rule'?2:6;
+  let base = mode==='rule' ? [S.rule.ref.px+S.rule.ref.vx/3, S.rule.ref.py+S.rule.ref.vy/3] : [edV.cx-size/2, edV.cy-size/3];
+  base[0]+= (arr.length%3)*0.6; base[1]+= (arr.length%3)*0.6;
+  const q=snapLattice(base[0],base[1]);
+  arr.push(P(b.dataset.add,q[0],q[1],size,0,curColor,true)); sel=arr.length-1; commit();
+});
+$('#sRot').onclick=()=>{const p=curArr()[sel];if(!p)return;let [vx,vy]=rotV(p.vx,p.vy,rotStep());if(S.grid!=='off'){const q=snapLattice(p.px+vx,p.py+vy);vx=q[0]-p.px;vy=q[1]-p.py;}p.vx=vx;p.vy=vy;commit();};
+$('#sFlip').onclick=()=>{const p=curArr()[sel];if(!p)return;p.px+=p.vx;p.py+=p.vy;p.vx=-p.vx;p.vy=-p.vy;commit();};
+$('#sGrow').onclick=()=>{const p=curArr()[sel];if(!p)return;p.g=!p.g;commit();};
+$('#sDup').onclick=()=>{const arr=curArr(),p=arr[sel];if(!p)return;const off=S.grid==='tri'?[0.5,SQ3/2]:[1,1];const q=snapLattice(p.px+off[0],p.py+off[1]);arr.push({...p,px:q[0],py:q[1]});sel=arr.length-1;commit();};
+$('#sDel').onclick=()=>{const arr=curArr();if(!arr[sel])return;arr.splice(sel,1);sel=-1;commit();};
+$$('[data-grid]').forEach(b=>b.onclick=()=>{S.grid=b.dataset.grid;commit();});
+$('#undo').onclick=()=>{if(!history.length)return;const h=JSON.parse(history.pop());S={grid:h.grid,initial:h.initial,rule:h.rule};lastSnap=snap();sel=-1;userMoved=false;store();rebuild();};
+$('#clear').onclick=()=>{curArr().length=0;sel=-1;commit();};
+$('#edIn').onclick=()=>{edV.s*=1.25;drawEditor();};
+$('#edOut').onclick=()=>{edV.s/=1.25;drawEditor();};
+$('#edFit').onclick=()=>{fitEditor();drawEditor();};
+$('#vIn').onclick=()=>{vwV.s*=1.4;userMoved=true;requestView();};
+$('#vOut').onclick=()=>{vwV.s/=1.4;userMoved=true;requestView();};
+$('#vFit').onclick=()=>{userMoved=false;fitView();drawView();};
+function setLevel(n){level=Math.max(0,Math.min(n,levels.length-1));store();drawView();updateUI();renderTable();}
+$('#lvMinus').onclick=()=>{stopPlay();setLevel(level-1);};
+$('#lvPlus').onclick=()=>{stopPlay();setLevel(level+1);};
+function stopPlay(){if(playTimer){clearInterval(playTimer);playTimer=null;}}
+$('#play').onclick=()=>{
+  if(playTimer){stopPlay();updateUI();return;}
+  if(level>=levels.length-1) setLevel(0);
+  playTimer=setInterval(()=>{ if(level>=levels.length-1){stopPlay();updateUI();return;} setLevel(level+1); },900);
+  updateUI();
+};
+$('#predict').onchange=e=>{predict=e.target.checked;revealed.clear();renderTable();};
+$('#tbl').addEventListener('click',e=>{
+  const q=e.target.closest('.q'); if(q){revealed.add(q.dataset.k);renderTable();return;}
+  const tr=e.target.closest('tr[data-lv]'); if(tr){const n=+tr.dataset.lv; if(n<=levels.length-1){stopPlay();setLevel(n);}}
+});
+document.addEventListener('keydown',e=>{ if((e.key==='Delete'||e.key==='Backspace') && document.activeElement.tagName!=='INPUT' && sel>=0){e.preventDefault();$('#sDel').click();} });
+['#title','#maker'].forEach(s=>$(s).addEventListener('input',store));
+
+// colors
+$('#colors').innerHTML='<span class="lab">색</span>'+COLORS.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('');
+$$('#colors button').forEach(b=>b.onclick=()=>{curColor=b.dataset.c;const p=curArr()[sel];if(p){p.c=curColor;commit();}else updateUI();});
+
+// presets
+(function makePresets(){
+  const nav=$('#presets');
+  PRESETS.forEach(pr=>{
+    const b=document.createElement('button'); b.className='preset'+(pr.id==='blank'?' blank':'');
+    const c=document.createElement('canvas'); c.width=116;c.height=116; b.appendChild(c);
+    const sp=document.createElement('span'); sp.textContent=pr.name; b.appendChild(sp);
+    const d=pr.make(); const lv=buildLevels(d,4000).levels; const arr=lv[Math.min(pr.id==='blank'?0:(pr.id==='tree'?5:3),lv.length-1)];
+    const ctx=c.getContext('2d'); const bb=bboxOf([arr]); const s=96/Math.max(bb[2]-bb[0],bb[3]-bb[1]);
+    const V={s,ox:58-(bb[0]+bb[2])/2*s,oy:58+(bb[1]+bb[3])/2*s,dpr:1.6};
+    if(pr.id==='blank'){ctx.font='64px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('📄',58,62);}
+    else drawPieces(ctx,arr,V,{noStroke:arr.length>50});
+    b.onclick=()=>loadPreset(pr);
+    nav.appendChild(b);
+  });
+})();
+
+/* ---------- export ---------- */
+function drawFractalBox(ctx,arr,x,y,w,h,pad){
+  const bb=bboxOf([arr]); const bw=Math.max(bb[2]-bb[0],1e-6), bh=Math.max(bb[3]-bb[1],1e-6);
+  const s=Math.min((w-2*pad)/bw,(h-2*pad)/bh);
+  const V={s,ox:x+w/2-(bb[0]+bb[2])/2*s,oy:y+h/2+(bb[1]+bb[3])/2*s,dpr:2};
+  drawPieces(ctx,arr,V,{});
+}
+function makePNG(){
+  const c=document.createElement('canvas'); c.width=1400;c.height=1400; const ctx=c.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,1400,1400);
+  const lv=Math.min(level,levels.length-1);
+  drawFractalBox(ctx,levels[lv],0,0,1400,1300,80);
+  ctx.fillStyle='#5b6285';ctx.font=`600 30px ${FONT}`;ctx.textBaseline='alphabetic';
+  const t=($('#title').value.trim()||'나의 프랙탈'), m=$('#maker').value.trim();
+  ctx.textAlign='left';ctx.fillText(`${t}${m?' · '+m:''} · ${lv}단계`,50,1360);
+  ctx.textAlign='right';ctx.font=`24px ${FONT}`;ctx.fillStyle='#9aa0c0';ctx.fillText('나만의 프랙탈 공방 · © nal ssam',1350,1360);
+  return c;
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function makeCard(){
+  const W=1800,H=1050; const c=document.createElement('canvas'); c.width=W;c.height=H; const ctx=c.getContext('2d');
+  ctx.fillStyle='#4b55d6';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#eceefb';roundRect(ctx,24,24,W-48,H-48,34);ctx.fill();
+  // fractal
+  ctx.fillStyle='#fff';roundRect(ctx,60,60,930,930,26);ctx.fill();
+  const lv=Math.min(level,levels.length-1);
+  ctx.save();roundRect(ctx,60,60,930,930,26);ctx.clip();drawFractalBox(ctx,levels[lv],60,60,930,930,60);ctx.restore();
+  ctx.fillStyle='rgba(29,35,64,.82)';roundRect(ctx,84,84,190,50,25);ctx.fill();ctx.fillStyle='#fff';ctx.font=`700 26px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(`${lv}단계`,179,110);
+  // title
+  const X0=1030; ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.fillStyle='#1d2340';ctx.font=`800 52px ${FONT}`;ctx.fillText($('#title').value.trim()||'나의 프랙탈',X0,125);
+  ctx.fillStyle='#5b6285';ctx.font=`600 28px ${FONT}`;ctx.fillText(`만든 사람: ${$('#maker').value.trim()||'　'}`,X0,170);
+  // rule panel
+  ctx.fillStyle='#fff';roundRect(ctx,X0,195,330,330,20);ctx.fill();roundRect(ctx,X0+350,195,360,330,20);ctx.fill();
+  ctx.fillStyle='#5b6285';ctx.font=`700 22px ${FONT}`;ctx.fillText('처음 모양',X0+18,228);ctx.fillText('나의 규칙 (분홍 조각이 ➜ 이렇게)',X0+368,228);
+  drawFractalBox(ctx,S.initial,X0,235,330,290,34);
+  { const arrs=[S.rule.kids,[S.rule.ref]]; const bb=bboxOf(arrs); const bw=Math.max(bb[2]-bb[0],1e-6),bh=Math.max(bb[3]-bb[1],1e-6);
+    const bx=X0+350,by=235,bwid=360,bht=290,s=Math.min((bwid-60)/bw,(bht-50)/bh);
+    const V={s,ox:bx+bwid/2-(bb[0]+bb[2])/2*s,oy:by+bht/2+(bb[1]+bb[3])/2*s,dpr:1.6};
+    drawRef(ctx,V,S.rule.ref); drawPieces(ctx,S.rule.kids,V,{editor:true}); drawPins(ctx,V,S.rule.kids); }
+  // table
+  if(!built.table) built.table=computeTable();
+  const T=built.table; const rows=T.rows.filter(r=>r.drawn).slice(0,9);
+  const showA=T.areaMode!=='none';
+  const ty=560; ctx.fillStyle='#fff';roundRect(ctx,X0,ty,710,430,20);ctx.fill();
+  const cols=showA?[X0+20,X0+110,X0+250,X0+490]:[X0+20,X0+130,X0+330];
+  const heads=['단계','조각 수',T.allSeg?'선 길이의 합':'둘레의 합'].concat(showA?[T.areaMode==='enclosed'?'둘러싼 넓이':'넓이의 합']:[]);
+  ctx.fillStyle='#5b6285';ctx.font=`700 22px ${FONT}`;heads.forEach((h,i)=>ctx.fillText(h,cols[i],ty+40));
+  ctx.strokeStyle='#d7dbf3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X0+14,ty+54);ctx.lineTo(X0+696,ty+54);ctx.stroke();
+  const rh=Math.min(40,360/Math.max(rows.length,1));
+  rows.forEach((r,i)=>{const y=ty+54+rh*(i+0.75);
+    if(r.n===lv){ctx.fillStyle='#fff3c4';ctx.fillRect(X0+10,ty+54+rh*i+3,690,rh-4);}
+    ctx.fillStyle='#1d2340';ctx.font=`${r.n===lv?700:500} 21px ${FONT}`;
+    const vals=[String(r.n),r.count.toLocaleString('ko-KR'),numText(r.P)].concat(showA?[r.A==null?'—':numText(r.A)]:[]);
+    vals.forEach((v,j)=>ctx.fillText(v,cols[j],y));
+  });
+  ctx.fillStyle='#c8ccef';ctx.font=`600 22px ${FONT}`;ctx.textAlign='right';ctx.fillText('나만의 프랙탈 공방 · © nal ssam',W-60,H-36);
+  return c;
+}
+let pending=null, dlNS=null;
+try{ if(window.claude && typeof window.claude.use==='function') window.claude.use('downloads').then(ns=>{dlNS=ns;}).catch(()=>{}); }catch(e){}
+function openSave(canvas,suffix){
+  const name=(($('#title').value.trim()||'나의 프랙탈')+suffix).replace(/[\\/:*?"<>|]/g,'')+'.png';
+  const url=canvas.toDataURL('image/png'); pending={canvas,name,url};
+  $('#mImg').src=url; $('#mMsg').textContent='태블릿에서는 그림을 길게 눌러 사진에 저장할 수도 있어요.'; $('#modal').classList.add('show');
+}
+$('#btnPng').onclick=()=>openSave(makePNG(),'');
+$('#btnCard').onclick=()=>openSave(makeCard(),'_작품카드');
+$('#mClose').onclick=()=>$('#modal').classList.remove('show');
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('show');});
+$('#mSave').onclick=()=>{
+  if(!pending) return;
+  const {canvas,name,url}=pending;
+  if(dlNS){
+    canvas.toBlob(blob=>{ dlNS.save({filename:name,data:blob}).then(()=>{$('#mMsg').textContent='저장했어요! ✅';})
+      .catch(err=>{ const c=err&&err.code; $('#mMsg').textContent = c==='declined'?'저장을 취소했어요.' : c==='rate_limited'?'잠시 후 다시 눌러 주세요.' : '여기서는 바로 저장이 안 돼요. 그림을 길게 눌러 저장해 주세요.'; }); },'image/png');
+    return;
+  }
+  const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  $('#mMsg').textContent='저장이 안 되면 그림을 길게 누르거나 오른쪽 클릭해서 저장해 주세요.';
+};
+
+/* ---------- submit & gallery ---------- */
+const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const noApi=()=>!API_URL || !/^https:\/\//.test(API_URL);
+function makeThumb(card){
+  const t=document.createElement('canvas'); t.width=600; t.height=350;
+  const c=t.getContext('2d'); c.drawImage(card,0,0,600,350);
+  let q=0.8, url=t.toDataURL('image/jpeg',q);
+  while(url.length>45000 && q>0.3){ q-=0.1; url=t.toDataURL('image/jpeg',q); }
+  if(url.length>45000){ const t2=document.createElement('canvas'); t2.width=400;t2.height=233; t2.getContext('2d').drawImage(card,0,0,400,233); url=t2.toDataURL('image/jpeg',0.6); }
+  return url;
+}
+function summaryText(){
+  if(!built.table) built.table=computeTable();
+  const T=built.table;
+  return T.rows.filter(r=>r.drawn).map(r=>`${r.n}단계: 조각 ${r.count}, ${T.allSeg?'선 길이':'둘레'} ${numText(r.P,false)}${T.areaMode!=='none'&&r.A!=null?`, 넓이 ${numText(r.A,false)}`:''}`).join(' / ');
+}
+let subCard=null, sending=false;
+$('#btnSubmit').onclick=()=>{
+  $('#fCode').value=lsGet('fractal-code'); $('#fName').value=$('#maker').value; $('#fTitle').value=$('#title').value;
+  subCard=makeCard(); $('#subImg').src=subCard.toDataURL('image/jpeg',0.85);
+  const m=$('#subMsg'); m.className='';
+  m.textContent = noApi() ? '⚠️ 선생님이 아직 제출 주소를 연결하지 않았어요.' : '지금 보이는 단계의 그림과 규칙, 표가 함께 제출돼요.';
+  $('#subGo').disabled=noApi(); $('#subModal').classList.add('show');
+};
+['#fName','#fTitle'].forEach((id,i)=>$(id).addEventListener('input',()=>{ $(i?'#title':'#maker').value=$(id).value; store(); }));
+$('#subClose').onclick=()=>{ if(!sending) $('#subModal').classList.remove('show'); };
+$('#subGo').onclick=async()=>{
+  const m=$('#subMsg'), code=$('#fCode').value.trim(), name=$('#fName').value.trim();
+  if(!code){m.className='err';m.textContent='반 코드를 적어 주세요.';return;}
+  if(!name){m.className='err';m.textContent='번호와 이름을 적어 주세요.';return;}
+  subCard=makeCard(); $('#subImg').src=subCard.toDataURL('image/jpeg',0.85);
+  sending=true; $('#subGo').disabled=true; m.className=''; m.textContent='⏳ 보내는 중이에요… 잠시만 기다려 주세요.';
+  try{
+    const payload={code, name, title:$('#fTitle').value.trim(), level:Math.min(level,levels.length-1),
+      png:subCard.toDataURL('image/png').split(',')[1], thumb:makeThumb(subCard),
+      rule:JSON.stringify({grid:S.grid,initial:S.initial,rule:S.rule,level:Math.min(level,levels.length-1)}), summary:summaryText()};
+    const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    const j=await res.json();
+    if(j.ok){ lsSet('fractal-code',code); m.className='ok'; m.textContent='✅ 제출했어요! 갤러리에서 확인할 수 있어요.'; }
+    else { m.className='err'; m.textContent = j.error==='code' ? '반 코드가 맞지 않아요. 다시 확인해 주세요.' : '제출하지 못했어요. 잠시 후 다시 눌러 주세요.'; }
+  }catch(e){ m.className='err'; m.textContent='인터넷 연결을 확인하고 다시 눌러 주세요.'; }
+  sending=false; $('#subGo').disabled=false;
+};
+
+let galItems=[], galCur=null;
+function galAskCode(msg){
+  $('#gGrid').innerHTML='';
+  $('#gMsg').innerHTML=`${msg?esc(msg)+'<br>':''}반 코드를 입력하세요: <input id="gCode" type="text" autocomplete="off"> <button id="gCodeGo">보기</button>`;
+  $('#gCodeGo').onclick=()=>{ lsSet('fractal-code',$('#gCode').value.trim()); loadGallery(); };
+}
+async function loadGallery(){
+  if(noApi()){ $('#gMsg').textContent='⚠️ 선생님이 아직 갤러리 주소를 연결하지 않았어요.'; $('#gGrid').innerHTML=''; return; }
+  const code=lsGet('fractal-code'); if(!code){ galAskCode(''); return; }
+  $('#gMsg').textContent='⏳ 작품을 불러오는 중…';
+  try{
+    const j=await (await fetch(API_URL+'?code='+encodeURIComponent(code))).json();
+    if(!j.ok){ if(j.error==='code'){ lsSet('fractal-code',''); galAskCode('반 코드가 맞지 않아요.'); } else $('#gMsg').textContent='불러오지 못했어요. 새로고침을 눌러 보세요.'; return; }
+    galItems=j.items.sort((a,b)=>b.time-a.time); renderGallery();
+  }catch(e){ $('#gMsg').textContent='인터넷 연결을 확인하고 새로고침을 눌러 주세요.'; }
+}
+function renderGallery(){
+  let items=galItems;
+  if($('#gLatest').checked){ const seen=new Set(); items=items.filter(it=>{ if(seen.has(it.name)) return false; seen.add(it.name); return true; }); }
+  $('#gMsg').textContent = items.length ? `작품 ${items.length}개 · 그림을 누르면 크게 보고 규칙을 불러올 수 있어요.` : '아직 제출된 작품이 없어요.';
+  $('#gGrid').innerHTML=items.map((it,i)=>{
+    const d=new Date(it.time), t=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    return `<div class="gcard" data-i="${galItems.indexOf(it)}"><img src="${/^data:image\//.test(it.thumb)?it.thumb:''}" alt=""><div><b>${esc(it.title)}</b><span>${esc(it.name)} · ${it.level}단계 · ${t}</span></div></div>`;
+  }).join('');
+}
+$('#btnGallery').onclick=()=>{ $('#gal').classList.add('show'); loadGallery(); };
+$('#gClose').onclick=()=>$('#gal').classList.remove('show');
+$('#gRefresh').onclick=loadGallery;
+$('#gLatest').onchange=renderGallery;
+$('#gGrid').addEventListener('click',async e=>{
+  const c=e.target.closest('.gcard'); if(!c) return; const it=galItems[+c.dataset.i]; galCur=it;
+  $('#gvImg').src=/^data:image\//.test(it.thumb)?it.thumb:''; $('#gvInfo').textContent=`${it.title} · ${it.name} · ${it.level}단계`;
+  $('#gView').classList.add('show');
+  try{ const j=await (await fetch(API_URL+'?action=image&id='+encodeURIComponent(it.id)+'&code='+encodeURIComponent(lsGet('fractal-code')))).json();
+    if(j.ok && galCur===it) $('#gvImg').src='data:image/png;base64,'+j.data; }catch(err){}
+});
+$('#gvClose').onclick=()=>$('#gView').classList.remove('show');
+$('#gvLoad').onclick=()=>{
+  if(!galCur) return;
+  try{
+    const d=JSON.parse(galCur.rule); if(!d||!d.rule||!Array.isArray(d.initial)) throw 0;
+    S={grid:d.grid||'sq',initial:d.initial,rule:d.rule}; sel=-1; userMoved=false; stopPlay();
+    commit(); level=Math.min(d.level||0,levels.length-1); mode='rule';
+    $('#title').value=''; store(); fitEditor(); fitView(); renderAll();
+    $('#gView').classList.remove('show'); $('#gal').classList.remove('show');
+  }catch(e){ $('#gvInfo').textContent='이 작품의 규칙은 불러올 수 없어요.'; }
+};
+
+/* ---------- start ---------- */
+function init(){
+  let saved=null; try{ saved=JSON.parse(localStorage.getItem('fractal-studio-v1')||'null'); }catch(e){}
+  if(saved && saved.s && saved.s.rule){
+    S=saved.s; $('#title').value=saved.title||''; $('#maker').value=saved.maker||''; lastSnap=snap();
+    rebuild(); level=Math.min(saved.level||0,levels.length-1);
+  } else {
+    const pr=PRESETS[0]; const d=pr.make(); S={grid:d.grid,initial:d.initial,rule:d.rule}; lastSnap=snap(); rebuild(); level=Math.min(pr.level,levels.length-1);
+  }
+  fitEditor(); fitView(); renderAll();
+}
+init();
+const lastSize={ed:0,vw:0};
+let rt=0; new ResizeObserver(()=>{cancelAnimationFrame(rt);rt=requestAnimationFrame(()=>{
+  const ew=Math.round(ed.getBoundingClientRect().width), vwW=Math.round(vw.getBoundingClientRect().width*10+vw.getBoundingClientRect().height);
+  if(ew!==lastSize.ed){lastSize.ed=ew;fitEditor();drawEditor();}
+  if(vwW!==lastSize.vw){lastSize.vw=vwW;if(!userMoved)fitView();drawView();}
+});}).observe($('.app'));
+</script>
+</body>
+</html>
