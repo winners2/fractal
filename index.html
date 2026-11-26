@@ -56,6 +56,20 @@ canvas.main{display:block;width:100%;height:100%;touch-action:none}
 .lvbtn{font-size:22px;font-weight:800;min-width:46px;background:#22c3c9;color:#fff;border-color:#22c3c9}
 .play{background:#22c3c9;color:#fff;border-color:#22c3c9;font-weight:800}
 .vnote{font-size:13.5px;color:var(--sub);min-height:20px}
+.chal{display:none;background:#fff8ec;border:1.5px solid #ffd9a8;border-radius:14px;padding:10px 12px}
+.chead{font-weight:800;font-size:15.5px;color:#b45309;margin-bottom:4px}
+.chead span{font-weight:600;color:#8a6a3a;font-size:13.5px;margin-left:4px}
+.chal ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.chal li{display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.45;padding:6px 8px;border-radius:10px;background:#fff}
+.chal li.manual{cursor:pointer}
+.chal li.done{background:#ecfbf0;color:#14532d}
+.chal li em{font-style:normal;font-weight:800;color:#16803b}
+.chal li.pop{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.04);box-shadow:0 0 0 4px #b7f0c8}100%{transform:scale(1)}}
+.ck{flex:none}
+.plabel{align-self:center;font-size:13px;font-weight:800;color:#4b55d6;writing-mode:vertical-rl;letter-spacing:2px;padding:0 2px}
+.plabel.more{color:#c2410c;margin-left:8px}
+.preset.more{background:#fffaf3;border-color:#ffd9a8}
 .sep{flex:1}
 .tblwrap{overflow:auto;border:1.5px solid var(--line);border-radius:12px}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -204,6 +218,7 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:6px 0 16px}
   </section>
 
   <section class="panel tbl">
+    <div class="chal" id="chal"><div class="chead">🎯 도전 과제 <span id="chalName"></span></div><ul id="chalList"></ul></div>
     <div class="ptitle">📊 단계별 변화
       <label class="switch"><input type="checkbox" id="predict"> 예측 모드</label>
     </div>
@@ -299,7 +314,80 @@ const PRESETS = [
     rule:{ref:P('tri',0,0,6,0,REF_C),kids:[P('tri',0,0,3,0,c),P('tri',3,0,3,0,c),P('tri',1.5,1.5*SQ3,3,0,c)]}};}},
   {id:'blank', name:'빈 종이', level:0, make:()=>({grid:'sq',
     initial:[P('sq',0,0,6,0,'#e53935')],rule:{ref:P('sq',0,0,6,0,REF_C),kids:[]}})},
+  // ----- 도전 예시 -----
+  {id:'pyth', more:true, name:'피타고라스 나무', level:7, thumb:6, make:()=>({grid:'sq',
+    initial:[P('sq',0,0,6,0,'#8d5524')],
+    rule:{ref:P('sq',0,0,6,0,REF_C),kids:[P('sq',0,0,6,0,'#8d5524',false),P('sq',0,6,3,3,'#2e9e44'),P('sq',3,9,3,-3,'#2e9e44')]}})},
+  {id:'dragon', more:true, name:'용 곡선', level:12, thumb:10, make:()=>({grid:'sq',
+    initial:[P('seg',0,0,6,0,'#7b3fbf')],
+    rule:{ref:P('seg',0,0,6,0,REF_C),kids:[P('seg',0,0,3,3,'#7b3fbf'),P('seg',6,0,-3,3,'#7b3fbf')]}})},
+  {id:'hexa', more:true, name:'육각 눈꽃', level:4, thumb:3, make:()=>({grid:'tri',
+    initial:[P('hex',0,0,6,0,'#26c6da')],
+    rule:{ref:P('hex',0,0,6,0,REF_C),kids:[[2,2*SQ3],[6,2*SQ3],[4,4*SQ3],[0,4*SQ3],[-2,2*SQ3],[0,0],[4,0]].map(([x,y])=>P('hex',x,y,2,0,'#26c6da'))}})},
+  {id:'vicsek', more:true, name:'십자 눈꽃', level:4, thumb:3, make:()=>({grid:'sq',
+    initial:[P('sq',0,0,6,0,'#7b3fbf')],
+    rule:{ref:P('sq',0,0,6,0,REF_C),kids:[[2,0],[0,2],[2,2],[4,2],[2,4]].map(([x,y])=>P('sq',x,y,2,0,'#7b3fbf'))}})},
+  {id:'anti', more:true, name:'뒤집힌 눈송이', level:4, thumb:3, make:()=>{const c='#e53935';return {grid:'tri',
+    initial:[P('seg',0,0,6,0,c),P('seg',6,0,-3,3*SQ3,c),P('seg',3,3*SQ3,-3,-3*SQ3,c)],
+    rule:{ref:P('seg',0,0,6,0,REF_C),kids:[P('seg',0,0,2,0,c),P('seg',2,0,1,SQ3,c),P('seg',3,SQ3,1,-SQ3,c),P('seg',4,0,2,0,c)]}};}},
+  {id:'fern', more:true, name:'고사리', level:8, thumb:6, make:()=>({grid:'sq',
+    initial:[P('seg',0,0,0,6,'#2e9e44')],
+    rule:{ref:P('seg',0,0,0,6,REF_C),kids:[P('seg',0,0,0,2,'#1b5e20',false),P('seg',0,2,-2,1,'#2e9e44'),P('seg',0,2,2,1,'#2e9e44'),P('seg',0,2,1,4,'#2e9e44')]}})},
+  {id:'wind', more:true, name:'바람 부는 나무', level:9, thumb:7, make:()=>({grid:'sq',
+    initial:[P('seg',0,0,0,6,'#8d5524')],
+    rule:{ref:P('seg',0,0,0,6,REF_C),kids:[P('seg',0,0,0,6,'#8d5524',false),P('seg',0,6,-3,3,'#e53935'),P('seg',0,6,1,4,'#fb8c00')]}})},
 ];
+
+/* ---------- 도전 과제 ---------- */
+const near=(a,b)=>a!=null&&isFinite(a)&&Math.abs(a-b)<1e-6;
+const growKids=()=>S.rule.kids.filter(k=>k.g);
+function ratioOf(key){ if(!built.table) built.table=computeTable(); const r=built.table.rows; if(r.length<2) return null; const a=r[0][key], b=r[1][key]; return (a>0&&b!=null)? b/a : null; }
+function sqSet(list){ const k=S.rule.kids; if(k.length!==list.length||k.some(p=>p.t!=='sq'||!near(plen(p),2))) return false;
+  return list.every(([x,y])=>k.some(p=>{const q=piecePts(p);const mx=Math.min(...q.map(v=>v[0])),my=Math.min(...q.map(v=>v[1]));return near(mx,x)&&near(my,y);})); }
+const PLUS=[[2,0],[0,2],[2,2],[4,2],[2,4]], XSHAPE=[[0,0],[4,0],[2,2],[0,4],[4,4]];
+const CHALLENGES={
+  koch:[{t:'뾰족한 부분이 <b>안쪽</b>으로 들어가게 바꿔 보세요. (힌트: ⇅ 뒤집기)', ok:()=>{const a=ratioOf('A');return a!=null&&a<1;}},
+        {t:'선분 5개로, 둘레가 단계마다 <b>×5/3배</b>가 되는 규칙을 만들어 보세요.', ok:()=>near(ratioOf('P'),5/3)}],
+  tree:[{t:'가지를 <b>3개</b>로 늘려 보세요.', ok:()=>growKids().length>=3},
+        {t:'양쪽 가지를 다르게 해서 나무가 <b>한쪽으로 휘게</b> 만들어 보세요.', ok:()=>{const g=growKids();return g.length>=2&&Math.abs(g.reduce((a,k)=>a+k.vx,0))>0.4;}}],
+  carpet:[{t:'칸을 지워서 넓이가 단계마다 <b>×5/9배</b>가 되게 해 보세요.', ok:()=>near(ratioOf('A'),5/9)},
+          {t:'이번에는 넓이가 <b>×7/9배</b>가 되는 규칙을 만들어 보세요.', ok:()=>near(ratioOf('A'),7/9)}],
+  sier:[{t:'가운데에 거꾸로 된 삼각형을 넣어 넓이가 <b>줄지 않게(×1)</b> 해 보세요.', ok:()=>near(ratioOf('A'),1)},
+        {t:'규칙의 삼각형을 <b>육각형</b>으로 바꾸면 어떤 모양이 될까요?', ok:()=>S.rule.kids.some(k=>k.t==='hex')}],
+  pyth:[{t:'왼쪽과 오른쪽 초록 정사각형의 <b>크기를 다르게</b> 해 보세요.', ok:()=>{const g=growKids();return g.length>=2&&g.some(k=>!near(plen(k),plen(g[0])));}},
+        {t:'넓이는 단계마다 얼마씩 늘어나나요? 표를 보고 <b>왜 그런지</b> 친구에게 설명해 보세요.', manual:true}],
+  dragon:[{t:'두 번째 선분의 화살표를 <b>⇅ 뒤집어</b> 보세요. 모양이 어떻게 바뀌나요?', ok:()=>S.rule.kids.some(k=>k.t==='seg'&&near(k.px,3)&&near(k.py,3))},
+          {t:'선분을 <b>3개</b>로 늘려 새로운 용을 만들어 보세요.', ok:()=>growKids().length>=3}],
+  hexa:[{t:'<b>가운데 육각형</b>을 빼면 어떻게 될까요?', ok:()=>S.rule.kids.length===6&&near(ratioOf('A'),6/9)},
+        {t:'넓이가 단계마다 몇 배가 되는지 <b>예측 모드</b>로 먼저 맞혀 보세요.', manual:true}],
+  vicsek:[{t:'십자를 <b>X자</b> 모양으로 바꿔 보세요.', ok:()=>sqSet(XSHAPE)},
+          {t:'넓이는 그대로 ×5/9인데 <b>모양이 다른</b> 규칙을 하나 더 찾아보세요.', ok:()=>near(ratioOf('A'),5/9)&&!sqSet(PLUS)&&!sqSet(XSHAPE)}],
+  anti:[{t:'처음 모양의 선분 <b>하나만</b> 다시 뒤집으면 어떻게 될까요?', manual:true},
+        {t:'코흐 눈송이는 넓이가 늘고, 이건 줄어요. <b>왜</b> 그럴까요?', manual:true}],
+  fern:[{t:'잎을 <b>한 쌍 더</b> 달아 보세요.', ok:()=>growKids().length>=5},
+        {t:'조각 수 1, 4, 13, 40 다음은? <b>예측 모드</b>로 맞혀 보세요.', manual:true}],
+  wind:[{t:'나무가 <b>반대쪽</b>으로 휘게 바꿔 보세요.', ok:()=>growKids().reduce((a,k)=>a+k.vx,0)>0.4},
+        {t:'가지 끝에 <b>삼각형 잎</b>을 달아 보세요.', ok:()=>S.rule.kids.some(k=>k.t==='tri')}],
+  blank:[{t:'처음 모양과 규칙을 직접 만들어 <b>3단계 이상</b> 자라는 나만의 프랙탈을 완성해 보세요.', ok:()=>S.rule.kids.length>0&&levels.length>3},
+         {t:'작품 이름을 붙이고, 둘레와 넓이가 어떻게 변하는지 <b>한 문장</b>으로 써 보세요.', manual:true}],
+};
+let curPreset=null; const chalDone={};
+function renderChallenges(){
+  const box=$('#chal'), list=CHALLENGES[curPreset];
+  if(!list){ box.style.display='none'; return; }
+  box.style.display='block';
+  const pr=PRESETS.find(x=>x.id===curPreset); $('#chalName').textContent=pr?pr.name:'';
+  let html='';
+  list.forEach((c,i)=>{
+    const key=curPreset+i; let done;
+    if(c.manual) done=!!chalDone[key];
+    else { let ok=false; try{ ok=!!c.ok(); }catch(e){}
+      const was=!!chalDone[key]; if(ok) chalDone[key]=true; done=ok||was; c._new = ok && !was; }
+    html+=`<li class="${done?'done':''} ${c._new?'pop':''} ${c.manual?'manual':''}" data-k="${key}" data-m="${c.manual?1:0}"><span class="ck">${done?'✅':'⬜'}</span><span>${c.t}${c._new?' <em>🎉 성공!</em>':''}</span></li>`;
+    c._new=false;
+  });
+  $('#chalList').innerHTML=html;
+}
 
 /* ---------- state ---------- */
 let S = null;                // {grid, initial, rule:{ref,kids}}
@@ -315,6 +403,7 @@ function store(){ try{ localStorage.setItem('fractal-studio-v1', JSON.stringify(
 function commit(){ if(lastSnap && lastSnap!==snap()){ history.push(lastSnap); if(history.length>60) history.shift(); } lastSnap = snap(); revealed.clear(); store(); rebuild(); }
 function loadPreset(pr){
   const d = pr.make(); S = {grid:d.grid, initial:d.initial, rule:d.rule};
+  curPreset = pr.id; try{ localStorage.setItem('fractal-preset', pr.id); }catch(e){}
   sel = -1; userMoved = false; stopPlay();
   if(lastSnap) { history.push(lastSnap); }
   lastSnap = snap(); revealed.clear();
@@ -377,14 +466,18 @@ function bboxOf(arrs){
 /* ---------- table math ---------- */
 function enclosedArea(arr){
   if(!arr.length || arr.some(p=>p.t!=='seg')) return null;
-  const bb=bboxOf([arr]), eps=1e-7*Math.max(1,bb[2]-bb[0],bb[3]-bb[1]);
-  let a=0;
-  for(let i=0;i<arr.length;i++){
-    const p=arr[i], q=arr[(i+1)%arr.length], ex=p.px+p.vx, ey=p.py+p.vy;
-    if(Math.abs(ex-q.px)>eps||Math.abs(ey-q.py)>eps) return null;
+  const bb=bboxOf([arr]), sz=Math.max(1,bb[2]-bb[0],bb[3]-bb[1]), q=1e6/sz;
+  const key=(x,y)=>Math.round(x*q)+','+Math.round(y*q);
+  // 닫힌 모양인지: 모든 점에서 들어오는 선분 수 = 나가는 선분 수 (순서·맞닿음과 상관없음)
+  const bal=new Map(); let a=0;
+  for(const p of arr){
+    const ex=p.px+p.vx, ey=p.py+p.vy, k1=key(p.px,p.py), k2=key(ex,ey);
+    bal.set(k1,(bal.get(k1)||0)+1); bal.set(k2,(bal.get(k2)||0)-1);
     a += p.px*ey - ex*p.py;
   }
-  return Math.abs(a)/2 > eps ? Math.abs(a)/2 : null;
+  for(const v of bal.values()) if(v!==0) return null;
+  const A=Math.abs(a)/2;
+  return A>1e-9*sz*sz ? A : null;
 }
 function polysOverlap(A,B){
   const eps=1e-7;
@@ -679,6 +772,7 @@ function renderTable(){
   }
   if(T.overlap && T.areaMode==='sum') ins+='<br><span class="warn">⚠️ 조각끼리 겹쳐 있어서 넓이의 합이 실제로 보이는 넓이보다 크게 계산돼요.</span>';
   $('#insight').innerHTML=ins;
+  renderChallenges();
 }
 function trendText(label, vals, isPer){
   const r=[]; for(let i=1;i<vals.length;i++) if(vals[i-1]>0) r.push(vals[i]/vals[i-1]);
@@ -812,11 +906,13 @@ $$('#colors button').forEach(b=>b.onclick=()=>{curColor=b.dataset.c;const p=curA
 // presets
 (function makePresets(){
   const nav=$('#presets');
+  let lab=document.createElement('span'); lab.className='plabel'; lab.textContent='기본'; nav.appendChild(lab);
   PRESETS.forEach(pr=>{
-    const b=document.createElement('button'); b.className='preset'+(pr.id==='blank'?' blank':'');
+    if(pr.more && !nav.querySelector('.plabel.more')){ lab=document.createElement('span'); lab.className='plabel more'; lab.textContent='🎯 도전 예시'; nav.appendChild(lab); }
+    const b=document.createElement('button'); b.className='preset'+(pr.id==='blank'?' blank':'')+(pr.more?' more':'');
     const c=document.createElement('canvas'); c.width=116;c.height=116; b.appendChild(c);
     const sp=document.createElement('span'); sp.textContent=pr.name; b.appendChild(sp);
-    const d=pr.make(); const lv=buildLevels(d,4000).levels; const arr=lv[Math.min(pr.id==='blank'?0:(pr.id==='tree'?5:3),lv.length-1)];
+    const d=pr.make(); const lv=buildLevels(d,4000).levels; const arr=lv[Math.min(pr.id==='blank'?0:(pr.thumb!=null?pr.thumb:(pr.id==='tree'?5:3)),lv.length-1)];
     const ctx=c.getContext('2d'); const bb=bboxOf([arr]); const s=96/Math.max(bb[2]-bb[0],bb[3]-bb[1]);
     const V={s,ox:58-(bb[0]+bb[2])/2*s,oy:58+(bb[1]+bb[3])/2*s,dpr:1.6};
     if(pr.id==='blank'){ctx.font='64px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('📄',58,62);}
@@ -995,21 +1091,22 @@ $('#gvLoad').onclick=()=>{
   if(!galCur) return;
   try{
     const d=JSON.parse(galCur.rule); if(!d||!d.rule||!Array.isArray(d.initial)) throw 0;
-    S={grid:d.grid||'sq',initial:d.initial,rule:d.rule}; sel=-1; userMoved=false; stopPlay();
+    S={grid:d.grid||'sq',initial:d.initial,rule:d.rule}; curPreset=null; sel=-1; userMoved=false; stopPlay();
     commit(); level=Math.min(d.level||0,levels.length-1); mode='rule';
     $('#title').value=''; store(); fitEditor(); fitView(); renderAll();
     $('#gView').classList.remove('show'); $('#gal').classList.remove('show');
   }catch(e){ $('#gvInfo').textContent='이 작품의 규칙은 불러올 수 없어요.'; }
 };
 
+$('#chalList').addEventListener('click',e=>{ const li=e.target.closest('li'); if(!li||li.dataset.m!=='1') return; chalDone[li.dataset.k]=!chalDone[li.dataset.k]; renderChallenges(); });
 /* ---------- start ---------- */
 function init(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem('fractal-studio-v1')||'null'); }catch(e){}
   if(saved && saved.s && saved.s.rule){
-    S=saved.s; $('#title').value=saved.title||''; $('#maker').value=saved.maker||''; lastSnap=snap();
+    S=saved.s; try{ curPreset=localStorage.getItem('fractal-preset')||null; }catch(e){} $('#title').value=saved.title||''; $('#maker').value=saved.maker||''; lastSnap=snap();
     rebuild(); level=Math.min(saved.level||0,levels.length-1);
   } else {
-    const pr=PRESETS[0]; const d=pr.make(); S={grid:d.grid,initial:d.initial,rule:d.rule}; lastSnap=snap(); rebuild(); level=Math.min(pr.level,levels.length-1);
+    const pr=PRESETS[0]; const d=pr.make(); S={grid:d.grid,initial:d.initial,rule:d.rule}; curPreset=pr.id; lastSnap=snap(); rebuild(); level=Math.min(pr.level,levels.length-1);
   }
   fitEditor(); fitView(); renderAll();
 }
